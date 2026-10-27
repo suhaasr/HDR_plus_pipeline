@@ -66,12 +66,31 @@
           };
         };
 
-        # Listed as CC0 on raw.pixls.us, with no artist/copyright in its EXIF.
-        sampleRaw = pkgs.fetchurl {
-          name = "sony-ilce-7sm3-DSC01569.ARW";
-          url = "https://raw.pixls.us/getfile.php/5418/nice/Sony%20-%20ILCE-7SM3%20-%2014bit%2014bit%20compressed%20(3:2).ARW";
-          hash = "sha256-F+NdmNRItEFk7PQU+YDpJItYKSM+g6GtvuOWtsGhoMY=";
-        };
+        # Three consecutive tripod frames (Canon EOS 6D, ISO 6400, 30 s) from
+        # Zenodo record 7411889, which its authors released under CC0 1.0.
+        sampleBurst =
+          map
+            (
+              { name, hash }:
+              pkgs.fetchurl {
+                inherit name hash;
+                url = "https://zenodo.org/records/7411889/files/${name}?download=1";
+              }
+            )
+            [
+              {
+                name = "IMG_2975.CR2";
+                hash = "sha256-xsKvSd6N/8pFkZi5UioFu9/PrH1VXZ0nERVBpbm3ITU=";
+              }
+              {
+                name = "IMG_2976.CR2";
+                hash = "sha256-4X3Phl4ztNyjH8o2ii/h40mDp1x2er5YjiESVrKTGMo=";
+              }
+              {
+                name = "IMG_2977.CR2";
+                hash = "sha256-dyfuAoC0TqHWM5YvSZQvN/PH7G1wTSLhCKUiNmYyfDI=";
+              }
+            ];
       in
       {
         checks = {
@@ -87,11 +106,10 @@
               }
               ''
                 mkdir burst
-                ln -s ${sampleRaw} burst/frame0.arw
-                ln -s ${sampleRaw} burst/frame1.arw
-                hdrplus burst output.png frame0.arw frame1.arw
+                ${pkgs.lib.concatMapStrings (f: "ln -s ${f} burst/${f.name}\n") sampleBurst}
+                hdrplus burst output.png ${pkgs.lib.concatMapStringsSep " " (f: f.name) sampleBurst}
                 file burst/output.png | tee /dev/stderr \
-                  | grep -q "PNG image data, 4256 x 2848, 8-bit/color RGB"
+                  | grep -q "PNG image data, 5496 x 3670, 8-bit/color RGB"
                 touch $out
               '';
         };
